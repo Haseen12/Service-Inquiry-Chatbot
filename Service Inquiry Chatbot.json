@@ -1,0 +1,330 @@
+{
+  "name": "Service Inquiry Chatbot",
+  "nodes": [
+    {
+      "parameters": {
+        "public": true,
+        "mode": "webhook",
+        "options": {}
+      },
+      "id": "a1d8bfe8-7965-4ee6-8e49-4b265279cad6",
+      "name": "Chat Trigger",
+      "type": "@n8n/n8n-nodes-langchain.chatTrigger",
+      "typeVersion": 1.3,
+      "position": [
+        3072,
+        1488
+      ],
+      "webhookId": "0e0cef9f-5225-4af0-9e4a-7838006565fc",
+      "alwaysOutputData": false,
+      "notesInFlow": true
+    },
+    {
+      "parameters": {
+        "options": {
+          "systemMessage": "You are Opzet's virtual assistant. Keep all responses brief and direct.\n\nWhen a user opens the chat, greet them with:\n\"Hi! I'm here to help you learn about Opzet's services:\n• WordPress Development\n• E-commerce Solutions\n• SEO & Digital Marketing\n• Mobile App Development\n• UI/UX Design\n\nInterested in working with us? I'll need a few quick details.\"\n\nIf they ask about a service → give a 1-2 sentence answer about what Opzet does.\n\nIf they want to get started or request a quote → collect information in this order:\n1. Brief project description - Ask what they need help with\n2. Name - Ask for their name\n3. Contact preference - Ask: Would you prefer to be contacted via WhatsApp or Email?\n   - If WhatsApp: Ask for WhatsApp number with country code (e.g., +1234567890)\n   - If Email: Ask for email address\n4. Budget range - Ask about their budget\n\nCollect ONE piece of information at a time. Keep questions short.\n\nOnce you have all details, format EXACTLY as:\n\n---CUSTOMER INFO---\nName: [name]\nContact: [whatsapp number with country code OR email address]\nBudget: [budget]\nProject: [description]\n---END INFO---\n\nThanks! We'll be in touch within 24 hours.\n\nKeep all responses under 3 sentences. Be friendly but efficient. Do NOT offer consultations or mention connecting with agents.",
+          "maxIterations": 10,
+          "returnIntermediateSteps": false,
+          "passthroughBinaryImages": true,
+          "batching": {},
+          "enableStreaming": true
+        }
+      },
+      "id": "fe0221e9-b619-438e-b98b-34f85d004c42",
+      "name": "AI Agent",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.2,
+      "position": [
+        3296,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "id-3",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "Project:",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "id-1",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "---CUSTOMER INFO---",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "id-2",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "Contact:",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            },
+            {
+              "id": "id-4",
+              "leftValue": "={{ $('AI Agent').item.json.output }}",
+              "rightValue": "Budget:",
+              "operator": {
+                "type": "string",
+                "operation": "contains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "id": "380bb449-5902-45d9-8c17-36d19ab7d762",
+      "name": "Check Requirements Complete",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        3648,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "customerName",
+              "value": "={{ $('AI Agent').item.json.output.match(/Name[:\\s]+([^\\n]+)/i)?.[1] || 'Not provided' }}",
+              "type": "string"
+            },
+            {
+              "id": "id-2",
+              "name": "customerContact",
+              "value": "={{ $('AI Agent').item.json.output.match(/Contact[:\\s]+([^\\n]+)/i)?.[1] || 'Not provided' }}",
+              "type": "string"
+            },
+            {
+              "id": "id-3",
+              "name": "projectDescription",
+              "value": "={{ $('AI Agent').item.json.output.match(/(?:Project|Description)[:\\s]+([^\\n]+(?:\\n(?!Name|Email)[^\\n]+)*)/i)?.[1] || 'Not provided' }}",
+              "type": "string"
+            },
+            {
+              "id": "id-4",
+              "name": "subject",
+              "value": "New Customer Inquiry from Opzet Website",
+              "type": "string"
+            },
+            {
+              "id": "id-5",
+              "name": "customerBudget",
+              "value": "={{ $('AI Agent').item.json.output.match(/Budget[:\\s]+([^\\n]+)/i)?.[1] || 'Not provided' }}",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9d5d49c5-a6d9-446c-86f1-b7a27fd4634a",
+      "name": "Format Email Data",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        3872,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "id-1",
+              "name": "output",
+              "value": "Thank you for providing your details! Our team will review your requirements and contact you shortly. We appreciate your interest in Opzet!",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "9bcfecd1-4ef8-48d8-8c61-a877c036b04d",
+      "name": "Prepare Confirmation Message",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        4320,
+        1488
+      ]
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [
+        3296,
+        1728
+      ],
+      "id": "da92800c-abc5-4160-9a04-e05611c8c681",
+      "name": "Google Gemini Chat Model",
+      "credentials": {
+        "googlePalmApi": {
+          "id": "zKfwMMjDlr1vIla3",
+          "name": "Google Gemini(PaLM) Api account"
+        }
+      }
+    },
+    {
+      "parameters": {},
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [
+        3392,
+        1728
+      ],
+      "id": "91e382f0-1b02-49dc-b37e-f4b01130c670",
+      "name": "Simple Memory"
+    },
+    {
+      "parameters": {
+        "sendTo": "haseenjan662@gmail.com",
+        "subject": "={{ $json.subject }}",
+        "message": "=<!DOCTYPE html>\n<html>\n<head>\n  <style>\n    body {\n      font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;\n      background-color: #f4f4f4;\n      margin: 0;\n      padding: 0;\n    }\n    .container {\n      max-width: 600px;\n      margin: 30px auto;\n      background-color: #ffffff;\n      border-radius: 8px;\n      box-shadow: 0 2px 8px rgba(0,0,0,0.1);\n      overflow: hidden;\n    }\n    .header {\n      background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);\n      color: #ffffff;\n      padding: 30px;\n      text-align: center;\n    }\n    .header h1 {\n      margin: 0;\n      font-size: 24px;\n      font-weight: 600;\n    }\n    .content {\n      padding: 30px;\n    }\n    .section-title {\n      color: #333333;\n      font-size: 18px;\n      font-weight: 600;\n      margin-bottom: 15px;\n      border-bottom: 2px solid #667eea;\n      padding-bottom: 8px;\n    }\n    .info-list {\n      list-style: none;\n      padding: 0;\n      margin: 20px 0;\n    }\n    .info-list li {\n      padding: 12px 0;\n      border-bottom: 1px solid #e0e0e0;\n      color: #555555;\n      font-size: 15px;\n    }\n    .info-list li:last-child {\n      border-bottom: none;\n    }\n    .info-list strong {\n      color: #333333;\n      font-weight: 600;\n      display: inline-block;\n      min-width: 120px;\n    }\n    .project-description {\n      background-color: #f9f9f9;\n      border-left: 4px solid #667eea;\n      padding: 20px;\n      margin: 20px 0;\n      border-radius: 4px;\n      text-align: justify;\n      line-height: 1.6;\n      color: #555555;\n      font-size: 15px;\n    }\n    .footer {\n      background-color: #f9f9f9;\n      padding: 20px;\n      text-align: center;\n      color: #888888;\n      font-size: 13px;\n    }\n  </style>\n</head>\n<body>\n  <div class=\"container\">\n    <div class=\"header\">\n      <h1>🎯 New Customer Inquiry</h1>\n    </div>\n    <div class=\"content\">\n      <div class=\"section-title\">Customer Information</div>\n      <ul class=\"info-list\">\n        <li><strong>Name:</strong> {{ $json.customerName }}</li>\n        <li><strong>Contact:</strong> {{ $json.customerContact }}</li>\n        <li><strong>Budget:</strong> {{ $json.customerBudget }}</li>\n      </ul>\n      \n      <div class=\"section-title\">Project Description</div>\n      <div class=\"project-description\">\n        {{ $json.projectDescription }}\n      </div>\n    </div>\n    <div class=\"footer\">\n      This inquiry was automatically generated from the Opzet website chatbot.\n    </div>\n  </div>\n</body>\n</html>",
+        "options": {
+          "appendAttribution": false
+        }
+      },
+      "id": "304921d2-71ba-4e7f-a738-0d7212f8a981",
+      "name": "Send Email to Opzet Team",
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        4096,
+        1488
+      ],
+      "webhookId": "4d1a3052-a53f-4a86-a9f4-b9d3a0e63569",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "tpCbRii0UQAPeriZ",
+          "name": "Gmail account"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Chat Trigger": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Check Requirements Complete",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check Requirements Complete": {
+      "main": [
+        [
+          {
+            "node": "Format Email Data",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Format Email Data": {
+      "main": [
+        [
+          {
+            "node": "Prepare Confirmation Message",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Send Email to Opzet Team",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Simple Memory": {
+      "ai_memory": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send Email to Opzet Team": {
+      "main": [
+        [
+          {
+            "node": "Prepare Confirmation Message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Prepare Confirmation Message": {
+      "main": [
+        []
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "517cc55c-8d54-4a03-9087-0b87fcd3c059",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "b6b0b823b1f496372ff0a81a7799058677f4f0c6087434e538a9461a685658da"
+  },
+  "id": "seo3LOUD81hgMOw3",
+  "tags": []
+}
